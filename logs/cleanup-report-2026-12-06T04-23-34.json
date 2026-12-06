@@ -1,0 +1,60 @@
+{
+  "generatedAt": "2026-12-06T04:23:34.338Z",
+  "library": {
+    "totalIndexed": 95104,
+    "totalQueued": 8647,
+    "trashedCount": 8647,
+    "photoTrashed": 7267,
+    "videoTrashed": 1380,
+    "skippedCount": 0,
+    "failedCount": 0,
+    "successRatePct": 100
+  },
+  "timing": {
+    "scanDurationMs": 6279270,
+    "scanDurationHuman": "1h 44m 39s",
+    "activeCleanDurationMs": 37749325,
+    "activeCleanDurationHuman": "10h 29m 9s",
+    "wallCleanDurationMs": 37749325,
+    "wallCleanDurationHuman": "10h 29m 9s",
+    "emptyTrashDurationMs": 211845,
+    "emptyTrashDurationHuman": "3m 32s",
+    "totalTaskDurationMs": 44240440,
+    "totalTaskDurationHuman": "12h 17m 20s",
+    "avgFilesPerMin": 13.74
+  },
+  "storage": {
+    "before": {
+      "usedGB": 2611.2,
+      "totalGB": 5120,
+      "photosGB": 1689.6,
+      "matchedQuotaLine": "2,55 TB de 5 TB usados",
+      "capturedAt": "2026-12-06T04:20:10.112Z"
+    },
+    "after": {
+      "usedGB": 2611.2,
+      "totalGB": 5120,
+      "photosGB": 1689.6,
+      "matchedQuotaLine": "2,55 TB de 5 TB usados",
+      "capturedAt": "2026-12-06T04:23:33.175Z"
+    },
+    "freedGB": 0,
+    "photosFreedGB": 0,
+    "pctUsedReduction": 0,
+    "pctPhotosReduction": 0,
+    "pctTotalQuotaGained": 0,
+    "avgMBPerFile": null,
+    "heuristicEstimateGB": {
+      "low": 26.82,
+      "high": 72.01,
+      "note": "Estimativa heuristica baseada na proporcao de fotos e videos caso o Google ainda esteja recalculando a cota em segundo plano."
+    }
+  },
+  "trashAction": {
+    "trashEmptied": true,
+    "trashAlreadyEmpty": false,
+    "notes": [
+      "Lixeira esvaziada com confirmacao explicita."
+    ]
+  }
+}

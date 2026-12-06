@@ -1,0 +1,21 @@
+{
+  "name": "google-photos-deduper",
+  "version": "1.0.0",
+  "description": "Local JavaScript tool to find and safely trash duplicate photos in Google Photos without Google Takeout",
+  "type": "module",
+  "main": "deduper.js",
+  "scripts": {
+    "scan": "node deduper.js scan",
+    "review": "node deduper.js review",
+    "clean": "node deduper.js clean",
+    "clean:dry": "node deduper.js clean --dry-run",
+    "empty-trash": "node deduper.js empty-trash",
+    "report": "node deduper.js report",
+    "status": "node deduper.js status",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "playwright-core": "^1.52.0",
+    "sharp": "^0.34.2"
+  }
+}

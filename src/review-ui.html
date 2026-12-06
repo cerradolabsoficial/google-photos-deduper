@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Photos Deduper — Revisão Visual</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #181c26;
+      --surface-2: #222836;
+      --border: #2e364a;
+      --text: #e8edf7;
+      --muted: #9aa5be;
+      --keep: #22c55e;
+      --keep-bg: rgba(34, 197, 94, 0.14);
+      --trash: #ef4444;
+      --trash-bg: rgba(239, 68, 68, 0.16);
+      --accent: #3b82f6;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 17, 23, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      color: var(--muted);
+    }
+    .pill strong { color: var(--text); }
+    .pill.trash strong { color: #fca5a5; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+    }
+    .presets {
+      display: flex;
+      gap: 6px;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: #2b3244; }
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary {
+      background: var(--trash);
+      border-color: var(--trash);
+      color: #fff;
+      font-weight: 600;
+      padding: 9px 16px;
+    }
+    button.primary:hover { background: #dc2626; }
+    button.primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+    input[type="range"] { width: 110px; accent-color: var(--accent); }
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    main {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 24px 64px;
+    }
+    .banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      font-size: 14px;
+      border: 1px solid var(--keep);
+      background: var(--keep-bg);
+    }
+    .banner.show { display: block; }
+    .banner code {
+      background: rgba(0,0,0,0.35);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .group-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .group-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .group-title {
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sim-badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+    }
+    .warn-all {
+      font-size: 12px;
+      color: var(--warn);
+      font-weight: 600;
+    }
+    .group-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .group-actions button {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .photo-card {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s;
+      display: flex;
+      flex-direction: column;
+    }
+    .photo-card:hover { transform: translateY(-2px); }
+    .photo-card.keep { border-color: var(--keep); }
+    .photo-card.trash { border-color: var(--trash); opacity: 0.88; }
+    .thumb-wrap {
+      position: relative;
+      height: 190px;
+      background: #090b10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .thumb-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .status-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .photo-card.keep .status-tag { background: var(--keep); color: #052e16; }
+    .photo-card.trash .status-tag { background: var(--trash); color: #fff; }
+    .type-tag {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #e2e8f0;
+    }
+    .meta {
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+    .meta-label {
+      color: var(--text);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .meta-footer {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .meta-footer a {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 12px;
+    }
+    .meta-footer a:hover { text-decoration: underline; }
+    .empty {
+      text-align: center;
+      padding: 64px 20px;
+      color: var(--muted);
+    }
+    .toolbar-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .toolbar-sub select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+    .pager {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pager-bottom {
+      display: flex;
+      justify-content: center;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <h1>Google Photos Deduper — Revisão Segura</h1>
+      <div class="stats">
+        <span class="pill">Indexadas: <strong id="statTotal">-</strong></span>
+        <span class="pill">Grupos: <strong id="statGroups">-</strong></span>
+        <span class="pill trash">Marcadas p/ Lixeira: <strong id="statTrash">0</strong></span>
+        <button id="saveQueueBtn" class="primary">Salvar Fila para Lixeira (0)</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="presets">
+        <button data-preset="strict">Estrito (idênticas/WhatsApp)</button>
+        <button data-preset="balanced" class="active">Balanceado</button>
+        <button data-preset="aggressive">Agressivo (sequência)</button>
+      </div>
+      <div class="slider-group">
+        <span>Estrutura (dHash):</span>
+        <input type="range" id="hammingSlider" min="2" max="32" value="14" />
+        <strong id="hammingVal">14</strong>
+      </div>
+      <div class="slider-group">
+        <span>Cor (RGB):</span>
+        <input type="range" id="colorSlider" min="5" max="55" value="24" />
+        <strong id="colorVal">24</strong>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="separateVideos" checked />
+        Separar vídeos de fotos
+      </label>
+      <label class="check">
+        <input type="checkbox" id="sameDayOnly" />
+        Apenas mesmo dia
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <div id="savedBanner" class="banner"></div>
+    <div class="toolbar-sub">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <label style="color:var(--muted);">Filtro de exibição:
+          <select id="viewFilter">
+            <option value="all">Todos os grupos</option>
+            <option value="high">Alta confiança (≥ 97%)</option>
+            <option value="large">Grupos grandes (3+ itens)</option>
+          </select>
+        </label>
+        <button id="keepAllFilteredBtn" type="button">Ignorar todos visíveis no filtro</button>
+      </div>
+      <div class="pager">
+        <button id="prevPageBtn" type="button">← Anterior</button>
+        <span id="pageInfo" style="color:var(--muted);">Página 1 / 1</span>
+        <button id="nextPageBtn" type="button">Próxima →</button>
+      </div>
+    </div>
+    <div id="groupsContainer">
+      <div class="empty">Calculando grupos de duplicatas...</div>
+    </div>
+    <div class="pager-bottom">
+      <div class="pager">
+        <button id="prevPageBtn2" type="button">← Anterior</button>
+        <span id="pageInfo2" style="color:var(--muted);">Página 1 / 1</span>
+        <button id="nextPageBtn2" type="button">Próxima →</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const PRESETS = {
+      strict: { hamming: 8, color: 14 },
+      balanced: { hamming: 14, color: 24 },
+      aggressive: { hamming: 22, color: 36 },
+    };
+
+    const PAGE_SIZE = 40;
+    let currentData = null;
+    let currentPage = 1;
+    // Map<mediaKey, 'keep' | 'trash'>
+    const decisions = new Map();
+
+    const hammingSlider = document.getElementById('hammingSlider');
+    const colorSlider = document.getElementById('colorSlider');
+    const hammingVal = document.getElementById('hammingVal');
+    const colorVal = document.getElementById('colorVal');
+    const separateVideosEl = document.getElementById('separateVideos');
+    const sameDayOnlyEl = document.getElementById('sameDayOnly');
+    const viewFilterEl = document.getElementById('viewFilter');
+    const keepAllFilteredBtn = document.getElementById('keepAllFilteredBtn');
+    const groupsContainer = document.getElementById('groupsContainer');
+    const saveQueueBtn = document.getElementById('saveQueueBtn');
+    const savedBanner = document.getElementById('savedBanner');
+
+    function getFilteredGroups() {
+      if (!currentData) return [];
+      const mode = viewFilterEl.value;
+      if (mode === 'high') {
+        return currentData.groups.filter((g) => g.avgSimilarityPct >= 97);
+      }
+      if (mode === 'large') {
+        return currentData.groups.filter((g) => g.size >= 3);
+      }
+      return currentData.groups;
+    }
+
+    function changePage(delta) {
+      const totalPages = Math.max(1, Math.ceil(getFilteredGroups().length / PAGE_SIZE));
+      const next = Math.min(totalPages, Math.max(1, currentPage + delta));
+      if (next !== currentPage) {
+        currentPage = next;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    document.getElementById('prevPageBtn').addEventListener('click', () => changePage(-1));
+    document.getElementById('nextPageBtn').addEventListener('click', () => changePage(1));
+    document.getElementById('prevPageBtn2').addEventListener('click', () => changePage(-1));
+    document.getElementById('nextPageBtn2').addEventListener('click', () => changePage(1));
+    viewFilterEl.addEventListener('change', () => {
+      currentPage = 1;
+      render();
+    });
+    keepAllFilteredBtn.addEventListener('click', () => {
+      const filtered = getFilteredGroups();
+      for (const g of filtered) {
+        for (const it of g.items) decisions.set(it.mediaKey, 'keep');
+      }
+      render();
+    });
+
+    function updatePresetButtons(activeName) {
+      document.querySelectorAll('.presets button').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.preset === activeName);
+      });
+    }
+
+    document.querySelectorAll('.presets button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        hammingSlider.value = p.hamming;
+        colorSlider.value = p.color;
+        hammingVal.textContent = p.hamming;
+        colorVal.textContent = p.color;
+        updatePresetButtons(btn.dataset.preset);
+        fetchGroups();
+      });
+    });
+
+    let debounceTimer = null;
+    function scheduleFetch() {
+      updatePresetButtons(null);
+      hammingVal.textContent = hammingSlider.value;
+      colorVal.textContent = colorSlider.value;
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(fetchGroups, 180);
+    }
+
+    hammingSlider.addEventListener('input', scheduleFetch);
+    colorSlider.addEventListener('input', scheduleFetch);
+    separateVideosEl.addEventListener('change', fetchGroups);
+    sameDayOnlyEl.addEventListener('change', fetchGroups);
+
+    async function fetchGroups() {
+      groupsContainer.innerHTML = '<div class="empty">Calculando grupos de duplicatas... (pode levar alguns segundos em bibliotecas grandes)</div>';
+      const params = new URLSearchParams({
+        hamming: hammingSlider.value,
+        color: colorSlider.value,
+        separateVideos: String(separateVideosEl.checked),
+        sameDayOnly: String(sameDayOnlyEl.checked),
+      });
+
+      const res = await fetch(`/api/groups?${params.toString()}`);
+      currentData = await res.json();
+      currentPage = 1;
+
+      decisions.clear();
+      for (const group of currentData.groups) {
+        for (const item of group.items) {
+          decisions.set(item.mediaKey, item.recommendedAction);
+        }
+      }
+
+      render();
+    }
+
+    function updateCounters() {
+      let trashCount = 0;
+      const filtered = getFilteredGroups();
+      const filteredKeys = new Set();
+      for (const g of filtered) {
+        for (const it of g.items) {
+          filteredKeys.add(it.mediaKey);
+          if (decisions.get(it.mediaKey) === 'trash') trashCount += 1;
+        }
+      }
+      document.getElementById('statTotal').textContent = currentData.totalScanned.toLocaleString('pt-BR');
+      document.getElementById('statGroups').textContent = `${filtered.length.toLocaleString('pt-BR')} / ${currentData.groups.length.toLocaleString('pt-BR')}`;
+      document.getElementById('statTrash').textContent = trashCount.toLocaleString('pt-BR');
+      saveQueueBtn.textContent = `Salvar Fila para Lixeira (${trashCount.toLocaleString('pt-BR')})`;
+      saveQueueBtn.disabled = trashCount === 0;
+    }
+
+    function render() {
+      updateCounters();
+
+      const filtered = getFilteredGroups();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const pageText = `Página ${currentPage} / ${totalPages} (${filtered.length.toLocaleString('pt-BR')} grupos)`;
+      document.getElementById('pageInfo').textContent = pageText;
+      document.getElementById('pageInfo2').textContent = pageText;
+      document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+      document.getElementById('prevPageBtn2').disabled = currentPage <= 1;
+      document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+      document.getElementById('nextPageBtn2').disabled = currentPage >= totalPages;
+
+      if (!filtered.length) {
+        groupsContainer.innerHTML =
+          '<div class="empty">Nenhuma duplicata encontrada com os filtros atuais. Tente aumentar os controles de tolerância ou mudar o filtro de exibição.</div>';
+        return;
+      }
+
+      const startIdx = (currentPage - 1) * PAGE_SIZE;
+      const pageGroups = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+      groupsContainer.innerHTML = '';
+      for (const group of pageGroups) {
+        const card = document.createElement('section');
+        card.className = 'group-card';
+
+        const allMarkedTrash = group.items.every((it) => decisions.get(it.mediaKey) === 'trash');
+
+        const header = document.createElement('div');
+        header.className = 'group-header';
+        header.innerHTML = `
+          <div class="group-title">
+            <span>Grupo ${group.id.replace('grp_', '#')} (${group.size} itens)</span>
+            <span class="sim-badge">Similaridade ~${group.avgSimilarityPct}%</span>
+            ${allMarkedTrash ? '<span class="warn-all">Atenção: todos os itens estão marcados para lixeira!</span>' : ''}
+          </div>
+          <div class="group-actions">
+            <button data-act="keep-all">Ignorar grupo (manter todos)</button>
+            <button data-act="reset-group">Restaurar sugestão</button>
+          </div>
+        `;
+
+        header.querySelector('[data-act="keep-all"]').addEventListener('click', () => {
+          for (const it of group.items) decisions.set(it.mediaKey, 'keep');
+          render();
+        });
+        header.querySelector('[data-act="reset-group"]').addEventListener('click', () => {
+          for (const it of group.items) decisions.set(it.mediaKey, it.recommendedAction);
+          render();
+        });
+
+        const grid = document.createElement('div');
+        grid.className = 'grid';
+
+        for (const item of group.items) {
+          const action = decisions.get(item.mediaKey) || 'keep';
+          const photoEl = document.createElement('article');
+          photoEl.className = `photo-card ${action}`;
+
+          const labelText = item.ariaLabel || item.capturedDateKey || item.mediaKey;
+          const distInfo = item.recommendedAction === 'keep' && item.hammingFromBest === 0
+            ? 'Referência do grupo'
+            : `${item.exactMatch ? 'Idêntica • ' : ''}dHash Δ${item.hammingFromBest} • Cor Δ${item.colorFromBest}`;
+
+          photoEl.innerHTML = `
+            <div class="thumb-wrap">
+              <img src="/thumbs/${encodeURIComponent(item.mediaKey)}.jpg" loading="lazy" alt="" />
+              <span class="status-tag">${action === 'keep' ? 'MANTER' : 'LIXEIRA'}</span>
+              <span class="type-tag">${item.mediaType === 'video' ? 'VÍDEO' : 'FOTO'}</span>
+            </div>
+            <div class="meta">
+              <div class="meta-label" title="${labelText.replace(/"/g, '&quot;')}">${labelText}</div>
+              <div>${distInfo}</div>
+              <div class="meta-footer">
+                <a href="${item.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Abrir no Google Fotos ↗</a>
+                <button type="button" class="keep-only-btn" style="padding:3px 7px;font-size:11px;">Manter só esta</button>
+              </div>
+            </div>
+          `;
+
+          photoEl.addEventListener('click', () => {
+            decisions.set(item.mediaKey, action === 'keep' ? 'trash' : 'keep');
+            render();
+          });
+
+          photoEl.querySelector('.keep-only-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            for (const other of group.items) {
+              decisions.set(other.mediaKey, other.mediaKey === item.mediaKey ? 'keep' : 'trash');
+            }
+            render();
+          });
+
+          grid.appendChild(photoEl);
+        }
+
+        card.appendChild(header);
+        card.appendChild(grid);
+        groupsContainer.appendChild(card);
+      }
+    }
+
+    saveQueueBtn.addEventListener('click', async () => {
+      const queueItems = [];
+      let unsafeGroups = 0;
+      const activeGroups = getFilteredGroups();
+
+      for (const group of activeGroups) {
+        const trashedInGroup = group.items.filter((it) => decisions.get(it.mediaKey) === 'trash');
+        if (trashedInGroup.length === group.items.length) {
+          unsafeGroups += 1;
+        }
+        for (const it of trashedInGroup) {
+          queueItems.push({
+            mediaKey: it.mediaKey,
+            url: it.url,
+            ariaLabel: it.ariaLabel,
+            mediaType: it.mediaType,
+            groupId: group.id,
+          });
+        }
+      }
+
+      if (unsafeGroups > 0) {
+        const ok = confirm(
+          `Atenção: em ${unsafeGroups} grupo(s) TODOS os itens estão marcados para a Lixeira (nenhuma cópia será mantida). Deseja salvar mesmo assim?`
+        );
+        if (!ok) return;
+      }
+
+      saveQueueBtn.disabled = true;
+      const res = await fetch('/api/queue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          settings: currentData.settings,
+          items: queueItems,
+        }),
+      });
+      const out = await res.json();
+      saveQueueBtn.disabled = false;
+
+      if (out.ok) {
+        savedBanner.classList.add('show');
+        savedBanner.innerHTML = `
+          <strong>Fila salva com sucesso!</strong> ${out.savedCount} item(ns) gravados em <code>data/delete-queue.json</code>.<br/>
+          Próximo passo no terminal: teste primeiro com <code>npm run clean:dry</code> e depois execute <code>npm run clean</code> para mover para a Lixeira do Google Fotos.
+        `;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    fetchGroups();
+  </script>
+</body>
+</html>
